@@ -1256,7 +1256,10 @@
             <h2>5A. ICH E6(R3) Risk-Proportionate Directives for Study Plans &amp; Manuals</h2>
             <p>Directly derived from your CtQ factors, Compliance Advisor answers, and RACT scores — ready to drive <strong>Podium Plans &amp; Manuals</strong> so every operational control is strictly proportional to risk.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnExportDirectivesJson">⬇ Download Plan Directives (.compliance.json)</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnExportDirectivesJson">⬇ Download .compliance.json</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnPushToPlansApp">📘 Push Directives to Podium Plans &amp; Manuals &rarr;</button>
+          </div>
         </div>
         <div class="panel-body">
           <div class="directives-grid">
@@ -1318,6 +1321,40 @@
     container.querySelector("#expDocBtn")?.addEventListener("click", () => exportComplianceWordDoc(st));
     container.querySelector("#expJsonBtn")?.addEventListener("click", () => exportComplianceJson(st));
     container.querySelector("#btnExportDirectivesJson")?.addEventListener("click", () => exportComplianceJson(st));
+    container.querySelector("#btnPushToPlansApp")?.addEventListener("click", () => pushToPodiumPlans(st));
+  }
+
+  function toBase64UrlUtf8(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function pushToPodiumPlans(st) {
+    const compactPayload = {
+      schema: "cadence.podium.compliance.v1",
+      study: {
+        code: st.code,
+        acronym: st.acronym,
+        sponsor: st.sponsor,
+        phase: st.phase,
+        indication: st.indication,
+        plannedSites: st.plannedSites,
+        plannedCountries: st.plannedCountries,
+        plannedEnrollment: st.plannedEnrollment,
+        sourceSync: st.sourceSync,
+      },
+      executiveSummary: st.executiveSummary,
+      ctqFactors: (st.ctqFactors || []).map((c) => ({ dimension: c.dimension, factor: c.factor })),
+      ractRows: (st.ractRows || []).map((r) => ({ category: r.category, impact: r.impact, likelihood: r.likelihood, detectability: r.detectability })),
+      qtls: (st.qtls || []).map((q) => ({ parameter: q.parameter })),
+      kris: (st.kris || []).map((k) => ({ metric: k.metric })),
+      planDirectives: st.planDirectives || [],
+    };
+    const b64 = toBase64UrlUtf8(compactPayload);
+    window.open(`https://podium-plans.netlify.app/?ingestCompliance=${encodeURIComponent(b64)}`, "_blank", "noopener");
+    showToast("Launching Podium Plans & Manuals pre-loaded with CtQs & Risk-Proportionate Directives!");
   }
 
   // ==========================================================================
