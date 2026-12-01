@@ -1,0 +1,15 @@
+{
+  "name": "podium-compliance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Podium Compliance by Cadence Clinical — ICH E8(R1) & E6(R3) Critical-to-Quality (CtQ), AI Compliance Advisor, TransCelerate RACT, QTLs, KRIs & Risk-Proportionate Plan Backbone",
+  "scripts": {
+    "build": "rm -rf public && mkdir -p public && cp index.html styles.css manifest.webmanifest public/ && cp -R js icons public/"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest",
+    "@netlify/database": "latest",
+    "@netlify/functions": "^5.2.0"
+  }
+}

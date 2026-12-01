@@ -1,0 +1,250 @@
+/* ============================================================================
+ * Podium Compliance — Dual-Mode Cloud + Local Demo API Client
+ * ============================================================================ */
+(function () {
+  const LS_STUDIES = "podium_compliance_studies_v1";
+  const CADENCE_ADMIN_URL = "https://cadenceclinical-admin.netlify.app";
+
+  const state = {
+    mode: "local",
+    user: null,
+    needsSetup: false,
+    envStatus: { aiConfigured: false },
+  };
+
+  function clone(v) {
+    return JSON.parse(JSON.stringify(v));
+  }
+
+  function loadLocalStudies() {
+    try {
+      const raw = localStorage.getItem(LS_STUDIES);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (_e) { /* ignore */ }
+    const seed = clone(window.PC_SAMPLES || []);
+    saveLocalStudies(seed);
+    return seed;
+  }
+
+  function saveLocalStudies(list) {
+    try {
+      localStorage.setItem(LS_STUDIES, JSON.stringify(list));
+    } catch (_e) { /* ignore */ }
+  }
+
+  async function checkSession() {
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) {
+        state.mode = "local";
+        state.user = {
+          id: "demo-compliance",
+          email: "compliance@cadenceclinical.com",
+          firstName: "Clinical",
+          lastName: "Compliance Lead",
+          role: "admin",
+          organization: "Cadence Clinical",
+          allowedStudyIds: null,
+        };
+        return { mode: "local", user: state.user, needsSetup: false, envStatus: state.envStatus };
+      }
+      const data = await res.json();
+      state.mode = "cloud";
+      state.user = data.user || null;
+      state.needsSetup = Boolean(data.needsSetup);
+      state.envStatus = data.envStatus || { aiConfigured: false };
+      return { mode: "cloud", user: state.user, needsSetup: state.needsSetup, envStatus: state.envStatus };
+    } catch (_err) {
+      state.mode = "local";
+      state.user = {
+        id: "demo-compliance",
+        email: "compliance@cadenceclinical.com",
+        firstName: "Clinical",
+        lastName: "Compliance Lead",
+        role: "admin",
+        organization: "Cadence Clinical",
+        allowedStudyIds: null,
+      };
+      return { mode: "local", user: state.user, needsSetup: false, envStatus: state.envStatus };
+    }
+  }
+
+  async function exchangeSso(ssoToken) {
+    const res = await fetch("/api/auth/sso-exchange", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ssoToken }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "SSO sign-in failed.");
+    state.mode = "cloud";
+    state.user = data.user;
+    return data.user;
+  }
+
+  async function setupAdmin(payload) {
+    const res = await fetch("/api/auth/setup", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Setup failed.");
+    state.user = data.user;
+    state.needsSetup = false;
+    return data.user;
+  }
+
+  async function login(email, password) {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Sign in failed.");
+    state.user = data.user;
+    return data.user;
+  }
+
+  async function logout() {
+    if (state.mode === "cloud") {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => {});
+    }
+    state.user = null;
+  }
+
+  async function listStudies() {
+    if (state.mode !== "cloud") {
+      return loadLocalStudies();
+    }
+    const res = await fetch("/api/studies", { credentials: "include" });
+    if (!res.ok) throw new Error("Failed to load compliance studies.");
+    const data = await res.json();
+    let list = Array.isArray(data.studies) ? data.studies : [];
+    if (list.length === 0 && state.user && state.user.role === "admin") {
+      const seed = clone(window.PC_SAMPLES || []);
+      await fetch("/api/studies", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ studies: seed }),
+      }).catch(() => {});
+      return seed;
+    }
+    return list;
+  }
+
+  async function saveStudy(study) {
+    const localList = loadLocalStudies();
+    const idx = localList.findIndex((s) => s.id === study.id);
+    if (idx >= 0) localList[idx] = clone(study);
+    else localList.unshift(clone(study));
+    saveLocalStudies(localList);
+
+    if (state.mode === "cloud" && state.user && state.user.role !== "read_only") {
+      const res = await fetch(`/api/studies/${encodeURIComponent(study.id)}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(study),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || "Cloud save failed.");
+      }
+    }
+    return study;
+  }
+
+  async function runAiStream(mode, payload, callbacks) {
+    const onStatus = (callbacks && callbacks.onStatus) || function () {};
+    const onDelta = (callbacks && callbacks.onDelta) || function () {};
+    if (state.mode !== "cloud") {
+      return { aiPowered: false, fallback: true };
+    }
+    try {
+      const res = await fetch("/api/ai/compliance", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode, payload }),
+      });
+      if (!res.ok || !res.body) {
+        return { aiPowered: false, fallback: true };
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      let finalResult = null;
+      let streamedText = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop() || "";
+        for (const chunk of parts) {
+          const line = chunk.split("\n").find((l) => l.startsWith("data: "));
+          if (!line) continue;
+          try {
+            const evt = JSON.parse(line.slice(6));
+            if (evt.type === "status") onStatus(evt.message || "Analyzing...");
+            else if (evt.type === "delta" && evt.text) {
+              streamedText += evt.text;
+              onDelta(evt.text, streamedText);
+            } else if (evt.type === "result") {
+              finalResult = { aiPowered: true, result: evt.result };
+            } else if (evt.type === "fallback" || evt.type === "error") {
+              return { aiPowered: false, fallback: true, reason: evt.reason || evt.error };
+            }
+          } catch (_e) { /* ignore malformed chunk */ }
+        }
+      }
+      if (mode === "ask") return { aiPowered: Boolean(streamedText), text: streamedText };
+      return finalResult || { aiPowered: false, fallback: true };
+    } catch (_err) {
+      return { aiPowered: false, fallback: true };
+    }
+  }
+
+  async function sendSupportMessage(subject, message, studyCode) {
+    const u = state.user || {};
+    const res = await fetch(`${CADENCE_ADMIN_URL}/api/public/message`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: `${u.firstName || "Compliance"} ${u.lastName || "User"}`.trim(),
+        email: u.email || "user@sponsor.com",
+        organization: u.organization || "Sponsor Team",
+        sourceModule: "Podium Compliance",
+        subject: subject || `Question regarding ${studyCode || "RBQM / RACT"}`,
+        message,
+      }),
+    });
+    if (!res.ok) throw new Error("Unable to reach Cadence Support Inbox.");
+    return res.json();
+  }
+
+  window.PC_API = {
+    state,
+    CADENCE_ADMIN_URL,
+    checkSession,
+    exchangeSso,
+    setupAdmin,
+    login,
+    logout,
+    listStudies,
+    saveStudy,
+    runAiStream,
+    sendSupportMessage,
+  };
+})();
