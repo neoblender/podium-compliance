@@ -21,7 +21,13 @@
       const raw = localStorage.getItem(LS_STUDIES);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!parsed.some((s) => s.code === "CRD-405") && Array.isArray(window.PC_SAMPLES)) {
+            const crd = window.PC_SAMPLES.find((s) => s.code === "CRD-405");
+            if (crd) { parsed.push(clone(crd)); saveLocalStudies(parsed); }
+          }
+          return parsed;
+        }
       }
     } catch (_e) { /* ignore */ }
     const seed = clone(window.PC_SAMPLES || []);
@@ -129,15 +135,28 @@
     if (!res.ok) throw new Error("Failed to load compliance studies.");
     const data = await res.json();
     let list = Array.isArray(data.studies) ? data.studies : [];
-    if (list.length === 0 && state.user && state.user.role === "admin") {
-      const seed = clone(window.PC_SAMPLES || []);
-      await fetch("/api/studies", {
+    const samples = clone(window.PC_SAMPLES || []);
+    if (list.length === 0 && samples.length > 0) {
+      await fetch("/api/studies?insertOnly=1", {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ studies: seed }),
+        body: JSON.stringify({ studies: samples }),
       }).catch(() => {});
-      return seed;
+      const after = await fetch("/api/studies", { credentials: "include" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+      if (after && Array.isArray(after.studies) && after.studies.length > 0) return after.studies;
+    } else {
+      const crdSample = samples.find((s) => s.code === "CRD-405");
+      if (crdSample && !list.some((s) => String(s.code || "").toUpperCase() === "CRD-405")) {
+        await fetch("/api/studies?insertOnly=1", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ studies: [crdSample] }),
+        }).catch(() => {});
+        const refreshed = await fetch("/api/studies", { credentials: "include" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+        if (refreshed && Array.isArray(refreshed.studies)) return refreshed.studies;
+      }
     }
     return list;
   }

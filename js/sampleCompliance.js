@@ -717,6 +717,188 @@
           rationale: "Protects primary Week 12 Modified Mayo Score derivation accuracy."
         }
       ]
+    },
+    {
+      id: "pc_crd_405",
+      code: "CRD-405",
+      acronym: "VALOR-HF",
+      sponsor: "Vanguard Cardiometabolics, Inc.",
+      phase: "Phase III",
+      therapeuticArea: "Cardiovascular / Chronic Heart Failure (HFrEF)",
+      indication: "Symptomatic Chronic Heart Failure with Reduced Ejection Fraction (LVEF <=40%)",
+      investigationalProduct: "VGC-405 Oral Selective Cardiac Myosin Modulator (25 mg -> 50 mg BID PK/Echo Guided Titration vs. Placebo — 1:1 Double-Blind)",
+      plannedSites: 42,
+      plannedCountries: 4,
+      plannedEnrollment: 680,
+      sourceSync: {
+        syncedFrom: "Podium Source SDR (CDISC USDM v3.0)",
+        protocolVersion: "Protocol v2.0 Final",
+        ibVersion: "Investigator's Brochure Ed. 3.0",
+        syncedAt: "2026-11-15",
+        primaryEstimand: "Time to First CEC-Adjudicated Cardiovascular Death or Worsening Heart Failure Event (Treatment Policy Strategy)",
+        ibSafetyHighlights: [
+          "Excessive plasma trough >1000 ng/mL can prolong systolic ejection time and cause reversible asymptomatic hs-Troponin T elevation (3.2%)",
+          "Blinded Week 2 & Week 6 trough PK + Core Lab LVEF gate required before IRT titration to 50 mg BID",
+          "Strong dual CYP2C19 / CYP3A4 inhibitors prohibited (1.9x Cmax increase)"
+        ]
+      },
+      executiveSummary:
+        "Event-driven Phase III HFrEF CV outcomes trial (N=680; 210 primary CEC events) where quality-by-design focuses on three critical pillars: (1) zero-lag CEC source dossier submission for all deaths, HF hospitalizations, and urgent IV diuretic visits, (2) blinded Week 2/Week 6 PK + Echo Core Lab IRT titration safety gating, and (3) complete vital-status ascertainment through trial completion.",
+      ctqFactors: [
+        {
+          id: "ctq_crd_1",
+          dimension: "Primary Estimand Reliability",
+          factor: "Complete & Timely Clinical Events Committee (CEC) Adjudication Dossiers + Zero Lost-to-Vital-Status",
+          rationale: "Unadjudicated hospitalizations or >1% vital-status loss at study end directly erodes FDA Division of Cardiology and Nephrology (DCN) primary endpoint confidence.",
+          criticalDataOrProcess: "Redacted discharge summary, ECG, troponin/NT-proBNP, and IV diuretic records uploaded to CEC portal within 10 business days of event awareness.",
+          downstreamPlanLink: "CEC Charter: 10-Day Dossier SLA | CMP: 100% SDR on Hospitalizations & Vital Status Consent"
+        },
+        {
+          id: "ctq_crd_2",
+          dimension: "Participant Safety & Rights",
+          factor: "Blinded Week 2 / Week 6 Trough PK + Core Lab Echo Titration Safety Gate",
+          rationale: "IB Ed. 3.0 demonstrates optimal contractility without excessive systolic prolongation when pre-dose trough remains <750 ng/mL prior to 50 mg BID up-titration.",
+          criticalDataOrProcess: "Mandatory HL7 PK + Core Lab LVEF feed into IRT before Week 6 wallet release; automatic 48h reflex ECG + hs-cTnT if hs-cTnT >2x baseline.",
+          downstreamPlanLink: "SMP: 48h Troponin Reflex Rule | Pharmacy/IRT Manual: Hard PK Gate on 50 mg BID Wallet"
+        },
+        {
+          id: "ctq_crd_3",
+          dimension: "Primary Estimand Reliability",
+          factor: "Rhythm-Stratified NT-proBNP & Core Lab LVEF <=40% Pre-Randomization Verification",
+          rationale: "Prevents enrollment of preserved-EF or low-risk atrial fibrillation patients that dilute primary event rates.",
+          criticalDataOrProcess: "IRT hard-locks randomization until Echo Core Lab LVEF <=40% and Central Lab rhythm-specific NT-proBNP (>=600 sinus / >=1200 AF) post via HL7.",
+          downstreamPlanLink: "DMP: Automated Rhythm-Adjusted NT-proBNP Edit Check | Echo Manual: 72h Screening Read SLA"
+        }
+      ],
+      advisorQuestions: [
+        {
+          id: "adv_crd_1",
+          domain: "Endpoint Capture",
+          question: "How are suspected HF hospitalizations and urgent outpatient IV diuretic visits identified and packaged for blinded CEC review?",
+          whyItMatters: "Delayed or incomplete hospital records create a pre-database-lock CEC backlog and risk missing urgent IV diuretic HF visits.",
+          lowOption: "Automated EDC trigger on any ER/hospital encounter + dedicated regional CEC dossier specialist with <=10-business-day upload SLA",
+          modOption: "CRA collects hospital discharge summaries during routine 8-week on-site IMVs",
+          highOption: "Investigator self-reported endpoint tick-box without central source packet",
+          selectedTier: "low",
+          notes: "EDC AE/Hospitalization form auto-opens CEC packet checklist within 24h; dedicated CEC coordinators track redaction & upload."
+        },
+        {
+          id: "adv_crd_2",
+          domain: "Safety Escalation",
+          question: "How is Week 6 blinded dose titration from 25 mg BID to 50 mg BID governed across all 42 sites?",
+          whyItMatters: "Manual investigator titration could unblind PK exposure or up-titrate a participant above the 750 ng/mL trough threshold.",
+          lowOption: "100% automated blinded IRT wallet assignment driven by HL7 Week 2 trough PK + Echo Core Lab LVEF feed",
+          modOption: "Unblinded central pharmacist emails dose instructions to site",
+          highOption: "Local investigator clinical judgment alone",
+          selectedTier: "low",
+          notes: "IRT holds participant on 25 mg BID (or steps down to 12.5 mg BID) automatically if trough >=750 ng/mL, preserving double-blind."
+        }
+      ],
+      ractRows: [
+        {
+          id: "ract_crd_1",
+          category: "Primary Endpoint",
+          riskStatement: "If participants who discontinue VGC-405 early also withdraw from all follow-up rather than transitioning to vital-status/endpoint phone follow-up, informative censoring may compromise the ITT Treatment Policy estimand.",
+          linkedCtq: "Complete & Timely Clinical Events Committee (CEC) Adjudication Dossiers + Zero Lost-to-Vital-Status",
+          impact: 3,
+          likelihood: 2,
+          detectability: 1,
+          controlStrategy: "Prevent & Tiered Consent",
+          mitigationPlan: "Master ICF separates IP discontinuation from study withdrawal and offers low-burden quarterly phone/medical-record vital-status follow-up.",
+          targetPlanManual: "Clinical Monitoring Plan (CMP)",
+          residualLevel: "Low"
+        },
+        {
+          id: "ract_crd_2",
+          category: "Safety & PV",
+          riskStatement: "If Week 2 trough PK sample is drawn post-dose rather than pre-dose morning trough, IRT could falsely down-titrate VGC-405.",
+          linkedCtq: "Blinded Week 2 / Week 6 Trough PK + Core Lab Echo Titration Safety Gate",
+          impact: 3,
+          likelihood: 2,
+          detectability: 1,
+          controlStrategy: "Mitigate & Timestamp Edit Check",
+          mitigationPlan: "Participant SMS reminder to hold morning dose on Week 2 visit day; EDC timestamp check verifies blood draw precedes witnessed clinic dose.",
+          targetPlanManual: "Safety Management Plan (SMP)",
+          residualLevel: "Low"
+        }
+      ],
+      ractSnapshots: [
+        {
+          version: "v1.0 — Phase III FPI Baseline",
+          date: "2026-11-15",
+          author: "Vanguard Cardiometabolics RBQM Team",
+          summary: "Baseline ICH E8(R1)/E6(R3) RACT synchronized with VALOR-HF Protocol v2.0 + IB Ed. 3.0."
+        }
+      ],
+      qtls: [
+        {
+          id: "qtl_crd_1",
+          parameter: "Lost-to-Vital-Status Ascertainment at Primary Outcomes Cutoff",
+          linkedEstimandOrSafety: "Primary ITT Time-to-First CV Death / Worsening HF Estimand",
+          actionThreshold: "> 0.8% of randomized participants",
+          breachLimit: "> 1.5% of randomized participants",
+          currentSimulatedValue: "0.2% (Projected)",
+          status: "Within Tolerance",
+          cadence: "Monthly Central RBQM Review",
+          escalationAction: "Deploy approved public-registry / referring-cardiologist vital-status outreach workflow and Medical Monitor PI contact."
+        },
+        {
+          id: "qtl_crd_2",
+          parameter: "Week 6 Titration Dispensed Without Valid Week 2 Trough PK & Core Lab Echo Feed",
+          linkedEstimandOrSafety: "Participant Myocardial Safety & Blinded Titration Integrity",
+          actionThreshold: ">= 1 manual IRT override or >2.0% missing Week 2 trough PK",
+          breachLimit: "> 4.0% missing Week 2 trough PK",
+          currentSimulatedValue: "0.5%",
+          status: "Within Tolerance",
+          cadence: "Bi-weekly Central RBQM Review",
+          escalationAction: "IRT defaults missing-PK participants safely to 25 mg BID maintenance and triggers CRA site retraining."
+        }
+      ],
+      kris: [
+        {
+          id: "kri_crd_1",
+          metric: "CEC Potential Endpoint Dossier Upload Lag (> 10 Business Days)",
+          category: "Primary Endpoint",
+          greenRange: ">= 90% uploaded <= 10d",
+          amberRange: "75% – 89.9% uploaded <= 10d",
+          redRange: "< 75% uploaded <= 10d (or any dossier >25d overdue)",
+          frequency: "Bi-weekly",
+          triggeredAction: "Amber: CEC coordinator outreach. Red: Targeted on-site/remote CRA dossier sweep prior to DMC cutoff."
+        },
+        {
+          id: "kri_crd_2",
+          metric: "Echo Core Lab Image Rejection / Repeat Scan Rate",
+          category: "Primary Endpoint",
+          greenRange: "< 4% suboptimal contrast/views",
+          amberRange: "4% – 8%",
+          redRange: "> 8% rejected echocardiograms",
+          frequency: "Monthly",
+          triggeredAction: "Red: Mandatory Core Lab sonographer refresher call before additional screening."
+        }
+      ],
+      planDirectives: [
+        {
+          planName: "Clinical Monitoring Plan (CMP)",
+          riskTier: "Targeted Outcomes & Vital-Status RBQM",
+          sdvSdrRule: "100% SDV/SDR on ICF, Core Lab LVEF & Rhythm-Adjusted NT-proBNP Eligibility, CEC Endpoint Source Packets, SAEs/Troponin Alerts, and IP Discontinuation vs. Withdrawal Status; 15% routine sampling.",
+          keyControls: "First IMV within 14 days of 1st randomized patient; continuous remote CEC dossier Aging tracker.",
+          rationale: "Protects primary CV Death/HFH adjudication completeness and prevents avoidable vital-status loss."
+        },
+        {
+          planName: "Safety Management Plan (SMP)",
+          riskTier: "Blinded PK/Echo Titration & Troponin Vigilance",
+          sdvSdrRule: "Automated Central Lab alert for hs-Troponin T >2x baseline (48h repeat ECG + hs-cTnT) and independent unblinded DMC cardiology review every 6 months.",
+          keyControls: "Hard IRT lock preventing 50 mg BID titration if Week 2 trough >=750 ng/mL.",
+          rationale: "Directly operationalizes IB Ed. 3.0 exposure-safety ceiling without unblinding site staff."
+        },
+        {
+          planName: "Data Management Plan (DMP)",
+          riskTier: "HL7 PK-IRT + CEC + Echo Core Lab Integration",
+          sdvSdrRule: "Bi-weekly 3-way reconciliation across EDC Hospitalizations, Safety Database SAEs, and CEC Adjudication Queue.",
+          keyControls: "Pre-dose PK draw vs. witnessed clinic dose timestamp edit check at Week 2.",
+          rationale: "Ensures zero missed worsening HF events and clean Week 6 IRT titration inputs."
+        }
+      ]
     }
   ];
 
