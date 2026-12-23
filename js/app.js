@@ -1353,8 +1353,9 @@
       planDirectives: st.planDirectives || [],
     };
     const b64 = toBase64UrlUtf8(compactPayload);
-    window.open(`https://podium-plans.netlify.app/?ingestCompliance=${encodeURIComponent(b64)}`, "_blank", "noopener");
-    showToast("Launching Podium Plans & Manuals pre-loaded with CtQs & Risk-Proportionate Directives!");
+    const launchUrl = window.PC_API.decorateSuiteUrl(`https://podium-plans.netlify.app/?ingestCompliance=${encodeURIComponent(b64)}`);
+    window.open(launchUrl, "_blank", "noopener");
+    showToast("Launching Podium Plans & Manuals via SSO pre-loaded with CtQs & Risk-Proportionate Directives!");
   }
 
   // ==========================================================================
