@@ -283,6 +283,7 @@
 
   window.PC_API = {
     state,
+    getPeerSsoToken: () => state.peerSsoToken,
     CADENCE_ADMIN_URL,
     checkSession,
     exchangeSso,
